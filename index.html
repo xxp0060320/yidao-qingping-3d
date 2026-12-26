@@ -84,39 +84,62 @@
         loading.classList.add("hide");
       }
 
-      var config = {
-        dataUrl: "Build/WebGL.data.unityweb",
-        frameworkUrl: "Build/WebGL.framework.js.unityweb",
-        codeUrl: "Build/WebGL.wasm.unityweb",
-        streamingAssetsUrl: "StreamingAssets",
-        companyName: "PingA",
-        productName: "YidaoQingping3D",
-        productVersion: "1.0.0",
-        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
-      };
+      // 国内访问 GitHub Pages 大文件很慢：构建资源优先走 jsDelivr 国内镜像，失败自动切下一个节点，最后回退同源。
+      var CDN_BASES = [
+        "https://testingcf.jsdelivr.net/gh/xxp0060320/yidao-qingping-3d@main/",
+        "https://gcore.jsdelivr.net/gh/xxp0060320/yidao-qingping-3d@main/",
+        "Build/"
+      ];
+      var tried = 0;
 
       // 阻止移动端默认滚动 / 长按选择 / 右键菜单干扰滑动切割
       document.addEventListener("touchmove", function (e) { e.preventDefault(); }, { passive: false });
       document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 
-      var loaderUrl = "Build/WebGL.loader.js";
-      var script = document.createElement("script");
-      script.src = loaderUrl;
-      script.onload = function () {
-        createUnityInstance(canvas, config, function (progress) {
-          var pct = Math.round(progress * 100);
-          barFill.style.width = pct + "%";
-          loadPct.textContent = pct + "%";
-        }).then(function (instance) {
-          window.unityInstance = instance;
-          loading.classList.add("hide");
-          setTimeout(function () { loading.style.display = "none"; }, 300);
-        }).catch(function (message) {
-          showError(String(message || "未知错误"));
-        });
-      };
-      script.onerror = function () { showError("无法加载游戏脚本 " + loaderUrl); };
-      document.body.appendChild(script);
+      function boot(index) {
+        if (index >= CDN_BASES.length) {
+          showError("所有资源节点均无法连接，请检查网络后刷新重试");
+          return;
+        }
+        var base = CDN_BASES[index];
+        tried = index;
+        var config = {
+          dataUrl: base + "Build/WebGL.data.unityweb",
+          frameworkUrl: base + "Build/WebGL.framework.js.unityweb",
+          codeUrl: base + "Build/WebGL.wasm.unityweb",
+          streamingAssetsUrl: "StreamingAssets",
+          companyName: "PingA",
+          productName: "YidaoQingping3D",
+          productVersion: "1.0.0",
+          devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
+        };
+        var loaderUrl = base + "Build/WebGL.loader.js";
+        var script = document.createElement("script");
+        script.src = loaderUrl;
+        script.onload = function () {
+          createUnityInstance(canvas, config, function (progress) {
+            var pct = Math.round(progress * 100);
+            barFill.style.width = pct + "%";
+            loadPct.textContent = pct + "%";
+          }).then(function (instance) {
+            window.unityInstance = instance;
+            loading.classList.add("hide");
+            setTimeout(function () { loading.style.display = "none"; }, 300);
+          }).catch(function (message) {
+            if (index + 1 < CDN_BASES.length) {
+              boot(index + 1);
+            } else {
+              showError(String(message || "未知错误"));
+            }
+          });
+        };
+        script.onerror = function () {
+          if (script.parentNode) script.parentNode.removeChild(script);
+          boot(index + 1);
+        };
+        document.body.appendChild(script);
+      }
+      boot(0);
     })();
   </script>
 </body>
