@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#F8DCC6">
+  <link rel="icon" href="data:,">
+  <title>一刀清屏 · 3D 竖屏切果冻</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #F8DCC6;
+      touch-action: none; overscroll-behavior: none;
+      -webkit-user-select: none; user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: "ZCOOL KuaiLe", "Microsoft YaHei", "PingFang SC", sans-serif;
+    }
+    #unity-canvas {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      display: block; background: #F8DCC6; outline: none; touch-action: none;
+    }
+    /* 桌面 / 横屏：9:16 竖屏画布居中，两侧用暖色背景填充，保持竖屏构图 */
+    @media (min-aspect-ratio: 3/4) {
+      body { background: radial-gradient(circle at 50% 30%, #FFE7D4 0%, #F3C9AC 55%, #E7B896 100%); }
+      #unity-canvas {
+        left: 50%; right: auto; transform: translateX(-50%);
+        width: auto; height: 100%; max-width: 100vw; aspect-ratio: 9 / 16;
+        box-shadow: 0 0 60px rgba(90, 45, 25, .28);
+      }
+    }
+    #loading {
+      position: fixed; inset: 0; z-index: 10;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 18px; color: #3B2A23;
+      background: linear-gradient(180deg, #FFE7D4 0%, #F7C9A8 60%, #BFEFE2 100%);
+      transition: opacity .25s ease;
+    }
+    #loading.hide { opacity: 0; pointer-events: none; }
+    .load-title {
+      font-size: clamp(34px, 11vw, 76px); font-weight: 900; letter-spacing: 4px;
+      color: #FFD23F; -webkit-text-stroke: 3px #2A1B15; text-shadow: 5px 6px 0 #2A1B15;
+      transform: rotate(-4deg);
+    }
+    .load-sub { font-size: clamp(13px, 3.6vw, 20px); letter-spacing: 2px; color: #6B4B3E; }
+    .bar {
+      width: min(72vw, 360px); height: 16px; border-radius: 999px;
+      border: 3px solid #2A1B15; background: #FFF7EF; overflow: hidden;
+      box-shadow: 0 4px 0 #2A1B15;
+    }
+    #bar-fill { width: 0%; height: 100%; border-radius: 999px; background: #FF8A3D; transition: width .15s linear; }
+    #load-tip { font-size: clamp(12px, 3.2vw, 16px); color: #6B4B3E; }
+    #error-box {
+      display: none; position: fixed; z-index: 20; left: 50%; top: 50%;
+      transform: translate(-50%, -50%); max-width: 86vw; padding: 18px 20px;
+      background: #FFF7EF; border: 4px solid #2A1B15; border-radius: 16px;
+      color: #2A1B15; font-size: 14px; line-height: 1.6; word-break: break-word;
+      box-shadow: 0 8px 0 #2A1B15;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="unity-canvas" width="1080" height="1920" tabindex="-1"></canvas>
+  <div id="error-box"></div>
+  <div id="loading">
+    <div class="load-title">一刀清屏</div>
+    <div class="load-sub">3D 重制版 · 竖屏切果冻</div>
+    <div class="bar"><div id="bar-fill"></div></div>
+    <div id="load-tip">正在加载 3D 果冻… <span id="load-pct">0%</span></div>
+  </div>
+  <script>
+    (function () {
+      var canvas = document.getElementById("unity-canvas");
+      var loading = document.getElementById("loading");
+      var barFill = document.getElementById("bar-fill");
+      var loadPct = document.getElementById("load-pct");
+      var errorBox = document.getElementById("error-box");
+
+      function showError(msg) {
+        errorBox.textContent = "加载失败：" + msg + "（请刷新重试；若仍失败请检查浏览器是否启用 WebGL2）";
+        errorBox.style.display = "block";
+        loading.classList.add("hide");
+      }
+
+      var config = {
+        dataUrl: "Build/WebGL.data.unityweb",
+        frameworkUrl: "Build/WebGL.framework.js.unityweb",
+        codeUrl: "Build/WebGL.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "PingA",
+        productName: "YidaoQingping3D",
+        productVersion: "1.0.0",
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
+      };
+
+      // 阻止移动端默认滚动 / 长按选择 / 右键菜单干扰滑动切割
+      document.addEventListener("touchmove", function (e) { e.preventDefault(); }, { passive: false });
+      document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+      var loaderUrl = "Build/WebGL.loader.js";
+      var script = document.createElement("script");
+      script.src = loaderUrl;
+      script.onload = function () {
+        createUnityInstance(canvas, config, function (progress) {
+          var pct = Math.round(progress * 100);
+          barFill.style.width = pct + "%";
+          loadPct.textContent = pct + "%";
+        }).then(function (instance) {
+          window.unityInstance = instance;
+          loading.classList.add("hide");
+          setTimeout(function () { loading.style.display = "none"; }, 300);
+        }).catch(function (message) {
+          showError(String(message || "未知错误"));
+        });
+      };
+      script.onerror = function () { showError("无法加载游戏脚本 " + loaderUrl); };
+      document.body.appendChild(script);
+    })();
+  </script>
+</body>
+</html>
