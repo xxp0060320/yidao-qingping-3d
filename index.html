@@ -66,7 +66,7 @@
   <div id="error-box"></div>
   <div id="loading">
     <div class="load-title">一刀清屏</div>
-    <div class="load-sub">3D 构筑版 v6.0 · 竖屏切果冻</div>
+    <div class="load-sub">3D 构筑版 v7.0 · 竖屏切果冻</div>
     <div class="bar"><div id="bar-fill"></div></div>
     <div id="load-tip">正在加载 3D 果冻… <span id="load-pct">0%</span></div>
   </div>
@@ -86,9 +86,9 @@
 
       // 国内访问 GitHub Pages 大文件很慢：构建资源优先走 jsDelivr 国内镜像，失败自动切下一个节点，最后回退同源。
       var CDN_BASES = [
-        "https://testingcf.jsdelivr.net/gh/xxp0060320/yidao-qingping-3d@main/v6.0.1/",
-        "https://gcore.jsdelivr.net/gh/xxp0060320/yidao-qingping-3d@main/v6.0.1/",
-        "v6.0.1/"
+        "https://testingcf.jsdelivr.net/gh/xxp0060320/yidao-qingping-3d@main/v7.0.0/",
+        "https://gcore.jsdelivr.net/gh/xxp0060320/yidao-qingping-3d@main/v7.0.0/",
+        "v7.0.0/"
       ];
       var tried = 0;
 
@@ -110,7 +110,7 @@
           streamingAssetsUrl: "StreamingAssets",
           companyName: "PingA",
           productName: "YidaoQingping3D",
-          productVersion: "6.0.0",
+          productVersion: "7.0.0",
           devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
         };
         var loaderUrl = base + "Build/WebGL.loader.js";
